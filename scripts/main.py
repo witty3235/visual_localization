@@ -1,4 +1,5 @@
 import logging
+import argparse
 from pathlib import Path
 from pprint import pprint
 
@@ -12,6 +13,25 @@ from svl.localization.preprocessing import QueryProcessor
 from svl.tms.data_structures import CameraModel
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description='Visual Localization Pipeline',
+        epilog='Example usage: python main.py --device cpu',
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument(
+        '--device', choices={'cpu', 'cuda'}, default='cpu',
+        help='Computation device to use (cpu or cuda)')
+    parser.add_argument(
+        '--map_db_path', type=str, default='data/map/',
+        help='Path to the map database directory')
+    parser.add_argument(
+        '--drone_image_path', type=str, default='data/query/',
+        help='Path to the drone images to use as queries')
+    parser.add_argument(
+        '--output_path', type=str, default='data/output',
+        help='Path to the output directory for results')
+    
+    opt = parser.parse_args()
+    print(opt)
 
     # logging.basicConfig(level=logging.INFO)
     format = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -20,7 +40,7 @@ if __name__ == "__main__":
 
     # Initialize the keypoint detector
     superpoint_config = SuperPointConfig(
-        device="cuda",
+        device=opt.device,
         nms_radius=4,
         keypoint_threshold=0.01,
         max_keypoints=-1,
@@ -29,7 +49,7 @@ if __name__ == "__main__":
 
     # Initialize the keypoint matcher
     superglue_config = SuperGlueConfig(
-        device="cuda",
+        device=opt.device,
         weights="outdoor",
         sinkhorn_iterations=20,
         match_threshold=0.5,
@@ -38,7 +58,7 @@ if __name__ == "__main__":
 
     # Initialize the map reader
     map_reader = SatelliteMapReader(
-        db_path="data/map/",
+        db_path=opt.map_db_path,
         resize_size=(800,),
         logger=logging.getLogger("%s.SatelliteMapReader" % __name__),  # noqa
     )
@@ -49,7 +69,7 @@ if __name__ == "__main__":
 
     # Initialize the drone image streamer
     streamer = DroneImageStreamer(
-        image_folder="data/query/",
+        image_folder=opt.drone_image_path,
         has_gt=True,
         logger=logging.getLogger("%s.DroneImageStreamer" % __name__),  # noqa
     )
@@ -82,9 +102,13 @@ if __name__ == "__main__":
         # logger=logging.getLogger("%s.Pipeline" % __name__),  # noqa
         logger=logger,
     )
-    output_path = "data/output"
+
+    # Prepare output path
+    output_path = opt.output_path
     output_path = Path(output_path)
     output_path.mkdir(parents=True, exist_ok=True)
+
+    # Run the pipeline and compute metrics
     preds = pipeline.run(
         output_path=output_path,
     )
