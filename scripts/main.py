@@ -27,6 +27,9 @@ if __name__ == "__main__":
         '--drone_image_path', type=str, default='data/query/',
         help='Path to the drone images to use as queries')
     parser.add_argument(
+        '--camera', type=str, default=None,
+        help='Path to the camera model file')
+    parser.add_argument(
         '--output_path', type=str, default='data/output',
         help='Path to the output directory for results')
     
@@ -76,12 +79,30 @@ if __name__ == "__main__":
     print(len(streamer))
 
     # Initialize the query processor
-    camera_model = CameraModel(
-        focal_length=4.5 / 1000,  # 4.5mm
-        resolution_height=4056,
-        resolution_width=3040,
-        hfov_deg=82.9,
-    )
+
+    camera_model = None
+    
+    if opt.camera:
+        # Load camera model from file if provided
+        if opt.camera.endswith('.yaml') or opt.camera.endswith('.yml'):
+            camera_model = CameraModel.from_yaml(opt.camera)
+        elif opt.camera_model.endswith('.json'):
+            camera_model = CameraModel.from_json(opt.camera)
+        else:
+            pprint(
+                "Invalid camera model file format. "
+                "Please provide a .yaml, .yml, or .json file. "
+                "We will use default camera model."
+            )
+    
+    if camera_model is None:
+        # Default camera model if none provided
+        camera_model = CameraModel(
+            focal_length=4.5 / 1000,  # 4.5mm
+            resolution_height=4056,
+            resolution_width=3040,
+            hfov_deg=82.9,
+        )
     query_processor = QueryProcessor(
         processings=["resize"],
         camera_model=camera_model,

@@ -1,0 +1,8 @@
+# Camera focal length
+# For example, for 4.5mm focal length, use 0.0045(=4.5 / 1000.0)
+focal_length: 0.0045
+# Camera resolution in pixels
+resolution_width: 4056
+resolution_height: 3040
+# Horizontal field of view in degrees
+hfov_deg: 82.9
